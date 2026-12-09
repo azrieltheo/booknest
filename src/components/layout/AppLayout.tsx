@@ -1,26 +1,34 @@
 import Link from "next/link";
 import { useRouter } from "next/router";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useSyncExternalStore, type ReactNode } from "react";
 import Sidebar from "./Sidebar";
 import BottomNav from "./BottomNav";
+import { NotesProvider } from "@/hooks/useNotes";
+import { ShelfProvider } from "@/hooks/useShelf";
 import { ambilPengguna, keluar } from "@/lib/auth";
+
+function subscribeToStorage(onChange: () => void) {
+    window.addEventListener("storage", onChange);
+    return () => window.removeEventListener("storage", onChange);
+}
+
+const getAuthSnapshot = () => Boolean(ambilPengguna());
+const getServerAuthSnapshot = () => null;
 
 export default function AppLayout({ children }: { children: ReactNode }) {
     const router = useRouter();
-    const [siap, setSiap] = useState(false);
     const halamanLogin = router.pathname === "/login";
+    const sudahMasuk = useSyncExternalStore(
+        subscribeToStorage,
+        getAuthSnapshot,
+        getServerAuthSnapshot,
+    );
 
     useEffect(() => {
-        if (halamanLogin) {
-            setSiap(true);
-            return;
-        }
-        if (ambilPengguna()) {
-            setSiap(true);
-        } else {
+        if (!halamanLogin && sudahMasuk === false) {
             router.replace("/login");
         }
-    }, [halamanLogin, router]);
+    }, [halamanLogin, router, sudahMasuk]);
 
     function logout() {
         keluar();
@@ -28,7 +36,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
     }
 
     if (halamanLogin) return <>{children}</>;
-    if (!siap) return null;
+    if (!sudahMasuk) return null;
 
     return (
         <div className="min-h-screen">
@@ -49,7 +57,9 @@ export default function AppLayout({ children }: { children: ReactNode }) {
                 </header>
 
                 <main className="mx-auto max-w-6xl px-4 pb-24 pt-6 md:px-8 md:pb-10">
-                    {children}
+                    <ShelfProvider>
+                        <NotesProvider>{children}</NotesProvider>
+                    </ShelfProvider>
                 </main>
             </div>
 

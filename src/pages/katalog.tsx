@@ -1,96 +1,84 @@
-import { useEffect, useMemo, useState } from "react";
+import { useState } from "react";
 import Input from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
-import Skeleton from "@/components/ui/Skeleton";
 import EmptyState from "@/components/ui/EmptyState";
 import BookGrid from "@/components/book/BookGrid";
 import { useDebounce } from "@/hooks/useDebounce";
 import { books } from "@/data/books";
 
-const daftarGenre = ["Semua", ...Array.from(new Set(books.map((b) => b.genre)))];
+const daftarGenre = Array.from(new Set(books.map((b) => b.genre)));
 
 export default function Katalog() {
     const [kataKunci, setKataKunci] = useState("");
-    const [genre, setGenre] = useState("Semua");
-    const [loading, setLoading] = useState(true);
+    const [genre, setGenre] = useState("");
+    const q = useDebounce(kataKunci, 300).trim().toLowerCase();
 
-    const q = useDebounce(kataKunci, 300);
-
-    // Simulasi memuat data (nanti diganti fetch ke API di Minggu 2)
-    useEffect(() => {
-        setLoading(true);
-        const timer = setTimeout(() => setLoading(false), 500);
-        return () => clearTimeout(timer);
-    }, [q, genre]);
-
-    const hasil = useMemo(() => {
-        const kata = q.trim().toLowerCase();
-        return books.filter((b) => {
-            const cocokGenre = genre === "Semua" || b.genre === genre;
-            const cocokKata =
-                b.title.toLowerCase().includes(kata) ||
-                b.author.toLowerCase().includes(kata);
-            return cocokGenre && cocokKata;
-        });
-    }, [q, genre]);
+    const hasil = books.filter((b) => {
+        const cocokGenre = genre === "" || b.genre === genre;
+        const cocokKata =
+            b.title.toLowerCase().includes(q) || b.author.toLowerCase().includes(q);
+        return cocokGenre && cocokKata;
+    });
 
     function reset() {
         setKataKunci("");
-        setGenre("Semua");
+        setGenre("");
     }
 
     return (
         <div className="space-y-6">
             <div>
-                <h1 className="text-2xl font-bold">Katalog Buku</h1>
-                <p className="text-sm text-muted">Cari judul atau penulis.</p>
+                <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Katalog Buku</h1>
+                <p className="mt-2 text-sm text-muted">
+                    Temukan buku berdasarkan judul, penulis, atau kategori.
+                </p>
             </div>
 
-            <Input
-                label="Cari buku"
-                type="search"
-                placeholder="Contoh: Laskar Pelangi"
-                value={kataKunci}
-                onChange={(e) => setKataKunci(e.target.value)}
-            />
-
-            <div role="group" aria-label="Filter genre" className="flex flex-wrap gap-2">
-                {daftarGenre.map((g) => (
-                    <button
-                        key={g}
-                        type="button"
-                        aria-pressed={genre === g}
-                        onClick={() => setGenre(g)}
-                        className={`min-h-11 rounded-full border px-4 text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${genre === g
-                                ? "border-brand bg-brand text-white"
-                                : "border-line bg-white text-muted hover:bg-brand-soft"
-                            }`}
-                    >
-                        {g}
-                    </button>
-                ))}
-            </div>
-
-            {loading ? (
-                <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                    {Array.from({ length: 6 }).map((_, i) => (
-                        <Skeleton key={i} className="h-28" />
-                    ))}
-                </div>
-            ) : hasil.length === 0 ? (
-                <EmptyState
-                    title="Buku tidak ditemukan"
-                    message="Coba kata kunci lain atau hapus filter genre."
-                    action={<Button onClick={reset}>Reset pencarian</Button>}
+            <div
+                role="group"
+                aria-label="Pencarian dan filter buku"
+                className="grid gap-4 rounded-2xl border border-line bg-white p-4 sm:grid-cols-[minmax(0,1fr)_16rem] sm:p-5"
+            >
+                <Input
+                    label="Cari buku"
+                    type="search"
+                    placeholder="Contoh: Laskar Pelangi"
+                    value={kataKunci}
+                    className="w-full placeholder:text-muted"
+                    onChange={(e) => setKataKunci(e.target.value)}
                 />
-            ) : (
-                <>
-                    <p aria-live="polite" className="text-sm text-muted">
+
+                <label className="flex min-w-0 flex-col gap-1.5 text-sm font-medium">
+                    Kategori
+                    <select
+                        value={genre}
+                        onChange={(e) => setGenre(e.target.value)}
+                        className="min-h-11 w-full rounded-lg border border-line bg-white px-3 text-sm font-normal focus-visible:outline-2 focus-visible:outline-brand"
+                    >
+                        <option value="">Semua kategori</option>
+                        {daftarGenre.map((g) => <option key={g}>{g}</option>)}
+                    </select>
+                </label>
+            </div>
+
+            <section aria-labelledby="daftar-buku">
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                    <h2 id="daftar-buku" className="text-lg font-semibold">Daftar Buku</h2>
+                    <p role="status" className="rounded-full bg-brand-soft px-3 py-1 text-sm font-semibold text-brand-dark">
                         {hasil.length} buku ditemukan
                     </p>
+                </div>
+
+                {hasil.length === 0 ? (
+                    <EmptyState
+                        title="Buku tidak ditemukan"
+                        message="Coba kata kunci lain atau hapus filter kategori."
+                        action={<Button onClick={reset}>Reset pencarian</Button>}
+                    />
+                ) : (
                     <BookGrid books={hasil} />
-                </>
-            )}
+                )}
+            </section>
         </div>
     );
 }

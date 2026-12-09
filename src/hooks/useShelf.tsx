@@ -24,29 +24,23 @@ type ShelfContextType = {
 const ShelfContext = createContext<ShelfContextType | null>(null);
 
 export function ShelfProvider({ children }: { children: ReactNode }) {
-    const [items, setItems] = useState<ShelfItem[]>([]);
-    const [siap, setSiap] = useState(false);
-
-    // Baca rak dari localStorage sekali saat aplikasi dibuka
-    useEffect(() => {
+    const [items, setItems] = useState<ShelfItem[]>(() => {
         try {
-            const data = localStorage.getItem(KUNCI);
-            if (data) setItems(JSON.parse(data));
+            const data = JSON.parse(localStorage.getItem(KUNCI) ?? "[]");
+            return Array.isArray(data) ? data : [];
         } catch {
-            // data rusak: abaikan, mulai dari rak kosong
+            return [];
         }
-        setSiap(true);
-    }, []);
+    });
 
     // Simpan setiap kali rak berubah
     useEffect(() => {
-        if (!siap) return;
         try {
             localStorage.setItem(KUNCI, JSON.stringify(items));
         } catch {
             // penyimpanan penuh atau diblokir: abaikan
         }
-    }, [items, siap]);
+    }, [items]);
 
     const ada = useCallback(
         (bookId: string) => items.some((i) => i.bookId === bookId),
@@ -94,7 +88,7 @@ export function ShelfProvider({ children }: { children: ReactNode }) {
 
     return (
         <ShelfContext.Provider
-            value={{ items, siap, ada, ambil, tambah, ubahStatus, ubahHalaman, hapus }}
+            value={{ items, siap: true, ada, ambil, tambah, ubahStatus, ubahHalaman, hapus }}
         >
             {children}
         </ShelfContext.Provider>

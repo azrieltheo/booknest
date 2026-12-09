@@ -20,27 +20,22 @@ type NotesContextType = {
 const NotesContext = createContext<NotesContextType | null>(null);
 
 export function NotesProvider({ children }: { children: ReactNode }) {
-    const [notes, setNotes] = useState<Note[]>([]);
-    const [siap, setSiap] = useState(false);
-
-    useEffect(() => {
+    const [notes, setNotes] = useState<Note[]>(() => {
         try {
-            const data = localStorage.getItem(KUNCI);
-            if (data) setNotes(JSON.parse(data));
+            const data = JSON.parse(localStorage.getItem(KUNCI) ?? "[]");
+            return Array.isArray(data) ? data : [];
         } catch {
-            // data rusak: mulai dari kosong
+            return [];
         }
-        setSiap(true);
-    }, []);
+    });
 
     useEffect(() => {
-        if (!siap) return;
         try {
             localStorage.setItem(KUNCI, JSON.stringify(notes));
         } catch {
             // penyimpanan penuh atau diblokir: abaikan
         }
-    }, [notes, siap]);
+    }, [notes]);
 
     const tambah = useCallback(
         (bookId: string, type: NoteType, content: string) => {
@@ -61,7 +56,7 @@ export function NotesProvider({ children }: { children: ReactNode }) {
     }, []);
 
     return (
-        <NotesContext.Provider value={{ notes, siap, tambah, hapus }}>
+        <NotesContext.Provider value={{ notes, siap: true, tambah, hapus }}>
             {children}
         </NotesContext.Provider>
     );
